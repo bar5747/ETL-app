@@ -87,3 +87,5 @@ textarea{width:100%;min-height:120px;border:2px solid var(--line);border-radius:
 .err:empty{display:none}.off{opacity:.6}.warn{background:var(--warn);color:var(--k);padding:10px 16px;text-align:center;font-weight:500}
 .load{height:50vh;display:grid;place-items:center;color:var(--soft)}
 #toast.bad{background:var(--bad)}
+.nb{color:var(--k);border-radius:24px;padding:14px 14px 12px;font-weight:500;line-height:1.2;display:grid;align-content:start}.hid{position:absolute;opacity:0;width:1px!important;height:1px}
+.tag.cancelled{opacity:.6}div.hero{padding-bottom:4px}

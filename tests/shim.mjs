@@ -1,7 +1,7 @@
 // שרת בדיקות: מחקה את ה-API של Supabase מעל Postgres מקומי, עם אותן מיגרציות והרשאות
 import {PGlite} from '@electric-sql/pglite';import http from 'http';import fs from 'fs';import path from 'path';import crypto from 'crypto';
 const db=new PGlite();
-await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text unique,pw text,raw_user_meta_data jsonb);
+await db.exec(`create role anon;create role authenticated;create schema auth;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text);alter table storage.objects enable row level security;create publication supabase_realtime;create table auth.users(id uuid primary key,email text unique,pw text,raw_user_meta_data jsonb);
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('app.uid',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`);
 for(const f of fs.readdirSync('../supabase/migrations').sort())await db.exec(fs.readFileSync('../supabase/migrations/'+f,'utf8'));
 const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -9,7 +9,7 @@ const sess=u=>{const exp=Math.floor(Date.now()/1e3)+3600;const user={id:u.id,aud
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'*'};
 let lock=Promise.resolve();const one=f=>{const p=lock.then(f);lock=p.catch(()=>{});return p};
 http.createServer((q,s)=>{let body='';q.on('data',c=>body+=c).on('end',()=>one(async()=>{
- const u=new URL(q.url,'http://x'),J=(c,o)=>{s.writeHead(c,{...cors,'content-type':'application/json'});s.end(o===undefined?'':JSON.stringify(o))};
+ const u=new URL(q.url,'http://x');if(u.pathname.startsWith('/storage/v1/')){s.writeHead(200,{...cors,'content-type':'application/json'});return s.end(JSON.stringify(u.pathname.includes('/sign/')?{signedURL:'/object/x.jpg'}:{Key:'x',Id:'x'}))}const J=(c,o)=>{s.writeHead(c,{...cors,'content-type':'application/json'});s.end(o===undefined?'':JSON.stringify(o))};
  if(q.method==='OPTIONS')return J(200,{});const d=body?JSON.parse(body):{};
  if(u.pathname==='/sql'){const r=await db.query(d.sql);return J(200,r.rows)}
  if(u.pathname.startsWith('/auth/v1/')){const p=u.pathname.slice(9);
@@ -19,10 +19,10 @@ http.createServer((q,s)=>{let body='';q.on('data',c=>body+=c).on('end',()=>one(a
  const t=(q.headers.authorization||'').slice(7).split('.')[1];let uid='';try{uid=JSON.parse(Buffer.from(t,'base64url')).sub||''}catch{}
  await db.exec(`select set_config('app.uid','${uid}',false);set role ${uid?'authenticated':'anon'}`);
  try{const n=u.pathname.slice(9),id=x=>{if(!/^[a-z_]+$/.test(x))throw Error('bad name');return x};let r;const a=[],w=[],ord=[];
-  if(n.startsWith('rpc/')){const k=Object.keys(d);r=await db.query(`select * from ${id(n.slice(4))}(${k.map((x,i)=>`${id(x)}=>$${i+1}`).join(',')})`,k.map(x=>d[x]))}
+  if(n.startsWith('rpc/')){const k=Object.keys(d);r=await db.query(`select * from ${id(n.slice(4))}(${k.map((x,i)=>`${id(x)}=>$${i+1}`).join(',')})`,k.map(x=>Array.isArray(d[x])&&x==='items'?JSON.stringify(d[x]):d[x]));if(r.fields.length===1&&r.rows.length===1&&!['stock_status'].includes(n.slice(4)))return J(200,Object.values(r.rows[0])[0])}
   else{const cols=(u.searchParams.get('select')||'*').split(',').map(x=>x==='*'?x:id(x)).join(',');
    if(q.method==='POST'||q.method==='PATCH')for(const k in d)a.push(d[k]);const keys=Object.keys(d);
-   for(const[k,v]of u.searchParams){if(k==='select'||k==='columns')continue;if(k==='order'){for(const o of v.split(','))ord.push(id(o.split('.')[0]));continue}if(!v.startsWith('eq.'))throw Error('filter');a.push(v.slice(3));w.push(`${id(k)}=$${a.length}`)}
+   for(const[k,v]of u.searchParams){if(['select','columns','limit'].includes(k))continue;if(k==='order'){for(const o of v.split(','))ord.push(id(o.split('.')[0]));continue}if(!v.startsWith('eq.'))throw Error('filter');a.push(v.slice(3));w.push(`${id(k)}=$${a.length}`)}
    const W=w.length?' where '+w.join(' and '):'';
    if(q.method==='GET')r=await db.query(`select ${cols} from ${id(n)}${W}${ord.length?' order by '+ord:''}`,a);
    else if(q.method==='POST')r=await db.query(`insert into ${id(n)}(${keys.map(id)}) values(${keys.map((_,i)=>'$'+(i+1))}) returning ${cols}`,a);
