@@ -1,7 +1,7 @@
 // מסמך ההצעה: אותו עיצוב אצל המנהל ואצל הלקוח
 export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const cur=(n,p='')=>`<bdi dir="ltr">${p}${(+n||0).toLocaleString('he-IL',{minimumFractionDigits:Math.round(n*100)%100?2:0,maximumFractionDigits:2})}&nbsp;₪</bdi>`;
-const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const dt=s=>{const[y,m,d]=s.slice(0,10).split('-').map(Number);return new Date(y,m-1,d,12)};
 export const fd=s=>s?dt(s).toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'}):'';
 const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
 export const totals=(lines,d,vat,dep)=>{const sub=lines.reduce((a,l)=>a+r2(l.qty*l.price),0),net=r2(sub*(1-d/100)),v=r2(net*vat/100),total=r2(net+v);return{net,vat:v,total,deposit:r2(total*dep/100)}};

@@ -1,17 +1,14 @@
-// ציורים: אייקונים לפי קטגוריה והבמה החיה
-const COL=['#ff6542','#ffd23f','#5cc8ff','#ff8ac4','#74e39a'], CC={'תאורה':'#ffd23f','הגברה':'#ff8ac4','חשמל וכבלים':'#5cc8ff','במה וקונסטרוקציה':'#ff6542','מתכלה':'#74e39a'};
-const CI={'תאורה':'<path d="M8 3h8l2 8H6zM8 15l-3 6M12 15v6M16 15l3 6"/>','הגברה':'<rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="15" r="4"/><path d="M12 6.5v.01"/>','חשמל וכבלים':'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>','במה וקונסטרוקציה':'<path d="M2 7h20M2 17h20M2 17L7 7l5 10 5-10 5 10"/>','מתכלה':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>'};
-const icon=m=>`<span class="ic" style="background:${CC[m.cat]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CI[m.cat]}</svg></span>`;
-/* הבמה: מספר הפנסים הדולקים תלוי בהתקדמות */
-let lit=8;const wide=matchMedia('(min-width:700px)');
-const stage=(f=1)=>{const N=8,on=Math.round(f*N),was=lit,T=-(performance.now()/1e3%20);lit=on;
-return `<svg class="stage" viewBox="-440 0 1600 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="במה עם ${on} פנסים דולקים מתוך ${N}"><defs>${COL.map((c,i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
-<rect x="-440" width="1600" height="400" fill="#17171c"/><rect x="236" y="120" width="248" height="142" rx="10" fill="${on?'#ff6542':'#26262d'}"/>${on?Array.from({length:11},(_,i)=>`<g transform="translate(${254+i*20} 252) scale(1 -1)"><rect class="eq" style="animation-delay:${T-i*.37}s;animation-duration:${.6+i%4*.17}s" width="12" height="${50+i*31%60}" rx="4" fill="#ffd23f"/></g>`).join(''):''}
-<path d="M-440 292H1160V400H-440z" fill="#26262d"/><path d="M-440 292H1160v9H-440z" fill="#4a4a55"/>
-${Array.from({length:N},(_,i)=>{const g=wide.matches?74:49,x=360+(i-3.5)*g;return`<g transform="translate(${x} 74)">${i<on?`<g class="${i>=was?'pop':''}"><g class="bm" style="animation-delay:${T-i*.8}s;animation-duration:${4+i%3}s"><path d="M-6 0L-46 290H46L6 0z" fill="url(#g${i%5})"/></g></g>`:''}<path d="M0 -26v12" stroke="#8d8d9a" stroke-width="4"/><rect x="-13" y="-16" width="26" height="22" rx="7" fill="#d9d9e2"/><rect x="-9" y="0" width="18" height="7" rx="3" fill="${i<on?COL[i%5]:'#3a3a44'}"/></g>`}).join('')}
-<g stroke="#8d8d9a" fill="none"><path stroke-width="4" d="M-440 26H1160M-440 48H1160"/><path stroke-width="2" d="M-440 48${Array.from({length:80},(_,i)=>`L${-420+i*20} ${i%2?48:26}`).join('')}"/></g>
-${[172,506].map(x=>`<rect x="${x}" y="196" width="42" height="96" rx="6" fill="#0d0d0f"/><circle cx="${x+21}" cy="222" r="11" fill="#4a4a55"/><circle cx="${x+21}" cy="262" r="16" fill="#4a4a55"/><circle cx="${x+21}" cy="262" r="6" fill="#0d0d0f"/>`).join('')}
-<circle cx="360" cy="214" r="13" fill="#0d0d0f"/><path d="M340 262q0-32 20-32t20 32M378 240l18-30" fill="#0d0d0f" stroke="#0d0d0f" stroke-width="8" stroke-linecap="round"/><path d="M304 254h112l8 38H296z" fill="#fff"/><path d="M304 254h112l2 9H302z" fill="#b9b9c4"/>
-<g fill="#0d0d0f" stroke="#0d0d0f" stroke-linecap="round">${Array.from({length:62},(_,i)=>{const x=-436+i*26,y=340+i*37%19;return`<circle cx="${x}" cy="${y}" r="12"/><path d="M${x-17} 402q0-46 17-46t17 46z"/>${i%3===1?`<path d="M${x+12} ${y+24}L${x+17} ${y-26}" stroke-width="7"/>`:''}${i%5===2?`<path d="M${x-12} ${y+24}L${x-19} ${y-22}" stroke-width="7"/>`:''}`}).join('')}</g></svg>`};
-
-export{CC,icon,stage,wide};
+// תמונות: ציוד לפי שם וקטגוריה, והבמה החיה
+const KIND=[['stand',/חצובה|סטנד|מעמד|רגלי|stand|tripod/i],['case',/ארגז|קייס|ראק|case|rack|(^|\s)מגבר/i],['tape',/גאפה|גפר|טייפ|סרט|tape|gaffer/i],['cable',/כבל|מאריך|הארק|cable|xlr|powercon/i],['smoke',/עשן|הייז|haze|smoke|fog/i],['desk',/קונסול|מיקסר|mixer|console/i],['sub',/סאב|(^|[^a-z])sub/i],['mic',/מיקרופון|(^|[^a-z])mic/i],['spk',/רמקול|מוניטור|speaker/i],['head',/ראש נע|ראשים נעים|מובינג|moving|ספוט|spot|beam/i],['bar',/(^|\s)בר( |$)|פס לד|סטרוב|strobe|led ?bar/i],['par',/(^|[^a-z])par([^a-z]|$)|פנס/i],['screen',/מסך|מקרן|screen/i],['pwr',/לוח|ארון חשמל|גנרטור|מפסק/i],['truss',/טראס|truss|קורה|קורת/i],['deck',/במה|פודסט|deck/i]];
+const CAT={'תאורה':'par','הגברה':'spk','חשמל וכבלים':'cable','במה וקונסטרוקציה':'truss','מתכלה':'tape'};
+const kind=m=>KIND.find(([,r])=>r.test(m?.name||''))?.[0]||CAT[m?.category]||'case';
+const icon=(m,big)=>`<span class="ic${big?' bg':''}"><img src="/gear/${kind(m)}.webp" alt="" width="64" height="64" decoding="async"></span>`;
+/* הבמה: תמונה אחת חשוכה ואחת מוארת, ומעליהן קרני אור שזזות. מספר הפנסים הדולקים תלוי בהתקדמות.
+   רכיב אחד משותף לכל המסכים, כדי שהתמונות לא יהבהבו כשהמסך מצויר מחדש. */
+const F=[280,402,551,673,823,945,1094,1216],R=[[347,370],[508,372],[670,374],[830,374],[992,372],[1153,370]],C=['blue','amber','cyan'];
+const ray=(x,y,c,i,k,base)=>`<g transform="translate(${x} ${y}) rotate(${base}) scale(${k})"><g class="lt" data-i="${i}"><g class="bm" style="--d:${-i*1.3}s;animation-duration:${5+i%4}s"><image href="/stage/${c}.webp" x="-170" y="-84" width="340" height="760"/></g></g></g>`;
+let node;const make=()=>{node=document.createElement('div');node.innerHTML=`<svg viewBox="0 0 1500 1000" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><image href="/stage/off.webp" width="1500" height="1000"/><image class="lit" href="/stage/on.webp" width="1500" height="1000"/>${R.map(([x,y],j)=>ray(x,y,C[j%2?2:1],j+3,.62,(j-2.5)*7)).join('')}${F.map((x,i)=>ray(x,190,C[i%2],i+1,1,i%2?6:-6)).join('')}</svg>`};
+class Stage extends HTMLElement{connectedCallback(){if(!node)make();node.style.setProperty('--t',-(performance.now()/1e3%120)+'s');this.append(node);void node.offsetWidth;const n=+this.dataset.n;node.querySelector('.lit').style.opacity=n?.35+n/8*.65:0;for(const g of node.querySelectorAll('.lt'))g.classList.toggle('on',+g.dataset.i<=n)}}
+customElements.define('etl-stage',Stage);
+const stage=(f=1)=>{const n=Math.round(f*8);return`<etl-stage class="stage" data-n="${n}" role="img" aria-label="במה עם ${n} פנסים דולקים מתוך 8"></etl-stage>`};
+export{icon,stage};
