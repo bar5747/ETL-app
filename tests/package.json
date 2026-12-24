@@ -1,0 +1,1 @@
+{"name":"etl-tests","private":true,"type":"module","dependencies":{"@electric-sql/pglite":"*"}}

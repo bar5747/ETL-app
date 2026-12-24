@@ -1,0 +1,17 @@
+// ציורים: אייקונים לפי קטגוריה והבמה החיה
+const COL=['#ff6542','#ffd23f','#5cc8ff','#ff8ac4','#74e39a'], CC={'תאורה':'#ffd23f','הגברה':'#ff8ac4','חשמל וכבלים':'#5cc8ff','במה וקונסטרוקציה':'#ff6542','מתכלה':'#74e39a'};
+const CI={'תאורה':'<path d="M8 3h8l2 8H6zM8 15l-3 6M12 15v6M16 15l3 6"/>','הגברה':'<rect x="5" y="2" width="14" height="20" rx="3"/><circle cx="12" cy="15" r="4"/><path d="M12 6.5v.01"/>','חשמל וכבלים':'<path d="M13 2L5 14h6l-1 8 9-13h-6z"/>','במה וקונסטרוקציה':'<path d="M2 7h20M2 17h20M2 17L7 7l5 10 5-10 5 10"/>','מתכלה':'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>'};
+const icon=m=>`<span class="ic" style="background:${CC[m.cat]}"><svg viewBox="0 0 24 24" aria-hidden="true">${CI[m.cat]}</svg></span>`;
+/* הבמה: מספר הפנסים הדולקים תלוי בהתקדמות */
+let lit=8;const wide=matchMedia('(min-width:700px)');
+const stage=(f=1)=>{const N=8,on=Math.round(f*N),was=lit,T=-(performance.now()/1e3%20);lit=on;
+return `<svg class="stage" viewBox="-440 0 1600 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="במה עם ${on} פנסים דולקים מתוך ${N}"><defs>${COL.map((c,i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c}" stop-opacity=".95"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
+<rect x="-440" width="1600" height="400" fill="#17171c"/><rect x="236" y="120" width="248" height="142" rx="10" fill="${on?'#ff6542':'#26262d'}"/>${on?Array.from({length:11},(_,i)=>`<g transform="translate(${254+i*20} 252) scale(1 -1)"><rect class="eq" style="animation-delay:${T-i*.37}s;animation-duration:${.6+i%4*.17}s" width="12" height="${50+i*31%60}" rx="4" fill="#ffd23f"/></g>`).join(''):''}
+<path d="M-440 292H1160V400H-440z" fill="#26262d"/><path d="M-440 292H1160v9H-440z" fill="#4a4a55"/>
+${Array.from({length:N},(_,i)=>{const g=wide.matches?74:49,x=360+(i-3.5)*g;return`<g transform="translate(${x} 74)">${i<on?`<g class="${i>=was?'pop':''}"><g class="bm" style="animation-delay:${T-i*.8}s;animation-duration:${4+i%3}s"><path d="M-6 0L-46 290H46L6 0z" fill="url(#g${i%5})"/></g></g>`:''}<path d="M0 -26v12" stroke="#8d8d9a" stroke-width="4"/><rect x="-13" y="-16" width="26" height="22" rx="7" fill="#d9d9e2"/><rect x="-9" y="0" width="18" height="7" rx="3" fill="${i<on?COL[i%5]:'#3a3a44'}"/></g>`}).join('')}
+<g stroke="#8d8d9a" fill="none"><path stroke-width="4" d="M-440 26H1160M-440 48H1160"/><path stroke-width="2" d="M-440 48${Array.from({length:80},(_,i)=>`L${-420+i*20} ${i%2?48:26}`).join('')}"/></g>
+${[172,506].map(x=>`<rect x="${x}" y="196" width="42" height="96" rx="6" fill="#0d0d0f"/><circle cx="${x+21}" cy="222" r="11" fill="#4a4a55"/><circle cx="${x+21}" cy="262" r="16" fill="#4a4a55"/><circle cx="${x+21}" cy="262" r="6" fill="#0d0d0f"/>`).join('')}
+<circle cx="360" cy="214" r="13" fill="#0d0d0f"/><path d="M340 262q0-32 20-32t20 32M378 240l18-30" fill="#0d0d0f" stroke="#0d0d0f" stroke-width="8" stroke-linecap="round"/><path d="M304 254h112l8 38H296z" fill="#fff"/><path d="M304 254h112l2 9H302z" fill="#b9b9c4"/>
+<g fill="#0d0d0f" stroke="#0d0d0f" stroke-linecap="round">${Array.from({length:62},(_,i)=>{const x=-436+i*26,y=340+i*37%19;return`<circle cx="${x}" cy="${y}" r="12"/><path d="M${x-17} 402q0-46 17-46t17 46z"/>${i%3===1?`<path d="M${x+12} ${y+24}L${x+17} ${y-26}" stroke-width="7"/>`:''}${i%5===2?`<path d="M${x-12} ${y+24}L${x-19} ${y-22}" stroke-width="7"/>`:''}`}).join('')}</g></svg>`};
+
+export{CC,icon,stage,wide};
