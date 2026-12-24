@@ -1,0 +1,11 @@
+// מסמך ההצעה: אותו עיצוב אצל המנהל ואצל הלקוח
+export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const cur=(n,p='')=>`<bdi dir="ltr">${p}${(+n||0).toLocaleString('he-IL',{minimumFractionDigits:Math.round(n*100)%100?2:0,maximumFractionDigits:2})}&nbsp;₪</bdi>`;
+const dt=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+export const fd=s=>s?dt(s).toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'}):'';
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+export const totals=(lines,d,vat,dep)=>{const sub=lines.reduce((a,l)=>a+r2(l.qty*l.price),0),net=r2(sub*(1-d/100)),v=r2(net*vat/100),total=r2(net+v);return{net,vat:v,total,deposit:r2(total*dep/100)}};
+export const paper=(d,sig)=>{const sub=d.lines.reduce((a,l)=>a+r2(l.qty*l.price),0),t=d.totals,b=d.business;return`<article class="paper"><div class="hd"><img alt="${esc(b.name)}" src="/logo.png"><span>הצעת מחיר${d.no?' '+esc(d.no):''}</span></div><div class="in"><h2>${esc(d.name)}</h2><p class="s">לכבוד ${esc(d.client.name)}${d.client.tax_id?`, מס׳ עוסק ${esc(d.client.tax_id)}`:''}${d.place?`<br>${esc(d.place)}`:''}<br>${fd(d.from)}${d.to!==d.from?' עד '+fd(d.to):''}<br>בתוקף עד ${fd(d.valid_until)}</p>
+${d.lines.map(l=>`<div class="ln"><span>${esc(l.title)}<br><small>${+l.qty} × ${cur(l.price)}</small></span><b>${cur(r2(l.qty*l.price))}</b></div>`).join('')}
+<div class="sum"><div><span>סכום ביניים</span>${cur(sub)}</div>${+d.discount?`<div><span>הנחה ${+d.discount}%</span>${cur(r2(sub-t.net),'-')}</div>`:''}<div><span>מע״מ ${+d.vat_rate}%</span>${cur(t.vat)}</div><div class="t"><span>סה״כ לתשלום</span>${cur(t.total)}</div>${+d.deposit_rate?`<div><span>מקדמה ${+d.deposit_rate}%</span>${cur(t.deposit)}</div>`:''}</div>
+${d.terms?`<h3 style="margin:18px 0 4px;font-size:16px">תנאים</h3><p style="white-space:pre-line">${esc(d.terms)}</p>`:''}${sig?`<div class="sg"><img alt="החתימה" src="${esc(sig.png)}"><b>${esc(sig.signer)}</b><br><span class="s">נחתם ב-${new Date(sig.at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'})}</span></div>`:''}<p class="s" style="margin:16px 0 0">${esc(b.name)}${b.tax_id?`, ח.פ/עוסק ${esc(b.tax_id)}`:''}${b.phone?`, ${esc(b.phone)}`:''}. הצעת מחיר בלבד. חשבונית תישלח בנפרד.</p></div></article>`};

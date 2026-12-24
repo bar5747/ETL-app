@@ -19,10 +19,10 @@ http.createServer((q,s)=>{let body='';q.on('data',c=>body+=c).on('end',()=>one(a
  const t=(q.headers.authorization||'').slice(7).split('.')[1];let uid='';try{uid=JSON.parse(Buffer.from(t,'base64url')).sub||''}catch{}
  await db.exec(`select set_config('app.uid','${uid}',false);set role ${uid?'authenticated':'anon'}`);
  try{const n=u.pathname.slice(9),id=x=>{if(!/^[a-z_]+$/.test(x))throw Error('bad name');return x};let r;const a=[],w=[],ord=[];
-  if(n.startsWith('rpc/')){const k=Object.keys(d);r=await db.query(`select * from ${id(n.slice(4))}(${k.map((x,i)=>`${id(x)}=>$${i+1}`).join(',')})`,k.map(x=>Array.isArray(d[x])&&x==='items'?JSON.stringify(d[x]):d[x]));if(r.fields.length===1&&r.rows.length===1&&!['stock_status'].includes(n.slice(4)))return J(200,Object.values(r.rows[0])[0])}
+  if(n.startsWith('rpc/')){const k=Object.keys(d);r=await db.query(`select * from ${id(n.slice(4))}(${k.map((x,i)=>`${id(x)}=>$${i+1}`).join(',')})`,k.map(x=>Array.isArray(d[x])&&['items','lines'].includes(x)?JSON.stringify(d[x]):d[x]));if(r.fields.length===1&&r.rows.length===1&&!['stock_status'].includes(n.slice(4)))return J(200,Object.values(r.rows[0])[0])}
   else{const cols=(u.searchParams.get('select')||'*').split(',').map(x=>x==='*'?x:id(x)).join(',');
    if(q.method==='POST'||q.method==='PATCH')for(const k in d)a.push(d[k]);const keys=Object.keys(d);
-   for(const[k,v]of u.searchParams){if(['select','columns','limit'].includes(k))continue;if(k==='order'){for(const o of v.split(','))ord.push(id(o.split('.')[0]));continue}if(!v.startsWith('eq.'))throw Error('filter');a.push(v.slice(3));w.push(`${id(k)}=$${a.length}`)}
+   for(const[k,v]of u.searchParams){if(['select','columns','limit'].includes(k))continue;if(k==='order'){for(const o of v.split(','))ord.push(id(o.split('.')[0])+(o.includes('.desc')?' desc':''));continue}if(!v.startsWith('eq.'))throw Error('filter');a.push(v.slice(3));w.push(`${id(k)}=$${a.length}`)}
    const W=w.length?' where '+w.join(' and '):'';
    if(q.method==='GET')r=await db.query(`select ${cols} from ${id(n)}${W}${ord.length?' order by '+ord:''}`,a);
    else if(q.method==='POST')r=await db.query(`insert into ${id(n)}(${keys.map(id)}) values(${keys.map((_,i)=>'$'+(i+1))}) returning ${cols}`,a);

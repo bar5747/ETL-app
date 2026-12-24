@@ -1,6 +1,7 @@
 import {URL_,KEY} from './config.js';
 import {icon,stage,wide} from './art.js';
 import events from './events.js';
+import quotes from './quotes.js';
 
 const db=window.supabase.createClient(URL_,KEY);
 const $=s=>document.querySelector(s);
@@ -31,7 +32,7 @@ const loadStock=async()=>{const d=today();const[m,s]=await Promise.all([ask(db.f
  S.models=m.sort((a,b)=>CATS.indexOf(a.category)-CATS.indexOf(b.category)||a.name.localeCompare(b.name,'he'));S.st=Object.fromEntries(s.map(x=>[x.model_id,x]))};
 const loadTeam=async()=>{S.team=await ask(db.from('profiles').select('id,full_name,role,active').order('created_at'))};
 const loadMe=async uid=>{const r=await ask(db.from('profiles').select('id,full_name,role,active').eq('id',uid));if(S.me?.id===uid)S.me=r[0]||null};
-const refresh=async()=>{if(!S.me)return;await loadMe(S.me.id);if(S.me?.active){await Promise.all([loadStock(),loadTeam(),EV.loadEvents()]);EV.start()}};
+const refresh=async()=>{if(!S.me)return;await loadMe(S.me.id);if(S.me?.active){await Promise.all([loadStock(),loadTeam(),EV.loadEvents(),QU.load()]);EV.start()}};
 
 /* ---------- מסכים ---------- */
 const go=(n,o={})=>{S.h.push(S.v);S.h=S.h.slice(-20);S.v={n,...o};draw();scrollTo(0,0);fx()};
@@ -51,22 +52,22 @@ item(){const m=mod(S.v.id);if(!m)return `${bk}<h1>הפריט לא נמצא</h1>`
 add(){return `${bk}<h1>הוספת ציוד</h1><p class="s">נשארים במסך אחרי כל שמירה, כדי לספור את כל המחסן ברצף.</p><form id="addF">${fields({name:'',category:S.last?.category||CATS[0],total:1,track:S.last?.track||'qty',location:S.last?.location||'',watts:0})}<div class="acts"><button class="btn">שמירה והוספת הבא</button></div></form>${S.added.length?`<h2>נוספו עכשיו</h2><ul class="list">${S.added.map(m=>`<li class="it row"><b class="g">${nm(m)}</b>${m.total} יח׳</li>`).join('')}</ul>`:''}`},
 team(){const w=S.team.filter(p=>!p.active);return `<h1>צוות</h1><p class="s">עובד חדש נכנס לאותה כתובת, בוחר "משתמש חדש", ואז מופיע כאן להפעלה.</p><ul class="list" style="margin-top:14px">${[...w,...S.team.filter(p=>p.active)].map(p=>`<li class="it"><div class="row"><span class="ic" style="background:${p.active?'#74e39a':'#ffd23f'};font:600 24px Fredoka,Rubik">${esc(p.full_name[0]||'?')}</span><span class="g"><b>${esc(p.full_name)}</b><br><span class="s">${p.active?ROLE[p.role]:'ממתין להפעלה'}${p.id===S.me.id?', זה אתה':''}</span></span>${mgr()&&p.id!==S.me.id?`<button class="btn ${p.active?'alt':''}" data-a="act" data-x="${p.id}">${p.active?'השבתה':'הפעלה'}</button>`:''}</div>${mgr()&&p.active&&p.id!==S.me.id?`<div class="chips">${Object.entries(ROLE).map(([k,v])=>`<button aria-pressed="${p.role===k}" data-a="setrole" data-x="${p.id}" data-r="${k}">${v}</button>`).join('')}</div>`:''}</li>`).join('')}</ul><div class="acts"><button class="btn alt" data-a="out">יציאה מהמשתמש</button></div>`}
 };
-const IC={events:'<path d="M4 6h16v15H4zM4 11h16M8 3v5M16 3v5"/>',lab:'<path d="M14 7a4 4 0 0 1 5-4l-2 3 2 2 3-2a4 4 0 0 1-5 5L8 20a2 2 0 0 1-4-4z"/>',stock:'<path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/>',team:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20q0-7 6-7t6 7M16 14q5 0 5 6"/>'};
+const IC={quotes:'<path d="M6 3h9l4 4v14H6zM9 12h7M9 16h5"/>',more:'<path d="M3 8h18v12H3zM8 8V4h8v4M3 13h18"/>',events:'<path d="M4 6h16v15H4zM4 11h16M8 3v5M16 3v5"/>',lab:'<path d="M14 7a4 4 0 0 1 5-4l-2 3 2 2 3-2a4 4 0 0 1-5 5L8 20a2 2 0 0 1-4-4z"/>',stock:'<path d="M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9"/>',team:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20q0-7 6-7t6 7M16 14q5 0 5 6"/>'};
 const draw=()=>{const on=!!S.me?.active,n=!S.me?'auth':!on?'wait':S.v.n;$('#app').classList.remove('in');
  $('#who').textContent=on?S.me.full_name:'';$('#nav').hidden=!on;$('#nav').style.display=on?'':'none';
- const cur={item:'stock',add:'stock',event:'events',edit:'events'}[S.v.n]||S.v.n,b=(k,t)=>`<button data-a="nav" data-x="${k}" ${cur===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}</button>`;
- $('#nav').innerHTML=b('events','אירועים')+b('stock','מלאי')+(mgr()?'<button class="plus" data-a="newE" aria-label="אירוע חדש"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>'+b('lab','מעבדה'):'')+b('team','צוות');
- $('#app').innerHTML=(V[n]||V.events)()};
+ const cur={item:'stock',add:'stock',event:'events',edit:'events',plan:'events',quote:'quotes',qedit:'quotes',lab:'more',clients:'more',client:'more',setup:'more',plus:'',...(mgr()?{team:'more'}:{})}[S.v.n]??S.v.n,b=(k,t)=>`<button data-a="nav" data-x="${k}" ${cur===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}</button>`;
+ $('#nav').innerHTML=b('events','אירועים')+b('stock','מלאי')+(mgr()?'<button class="plus" data-a="plus" aria-label="אירוע, הצעת מחיר או ציוד חדש"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>'+b('quotes','הצעות')+b('more','ניהול'):b('team','צוות'));
+ document.body.classList.toggle('planning',on&&n==='plan');$('#app').innerHTML=(V[n]||V.events)()};
 
 /* ---------- פעולות ---------- */
-let EV;
+let EV,QU;
 const form=()=>({name:$('#mN').value.trim(),category:$('#mC').value,total:Math.trunc(+$('#mQ').value),track:$('#mT').value,location:$('#mL').value.trim(),watts:Math.trunc(+$('#mW').value||0)});
 const A={
  nav(x){S.h=[];S.v={n:x};draw();scrollTo(0,0);fx();refresh().then(()=>{if(S.v.n===x&&!document.activeElement?.matches('input,select'))draw()}).catch(e=>toast(heb(e),true))},
  back(){S.v=S.h.pop()||{n:'events'};draw();scrollTo(0,0);fx()},item(x){go('item',{id:x})},cat(x){S.cat=x;draw()},add(){S.added=[];go('add')},
  mode(x){S.mode=x;draw();fx()},
  again:(x,b)=>run(async()=>{await refresh();draw();if(!S.me?.active)toast('עדיין ממתין לאישור')},b),
- out:(x,b)=>run(async()=>{EV.stop();await db.auth.signOut({scope:'local'});S.me=null;S.models=[];S.team=[];S.ev=[];S.items=[];S.d=null;S.v={n:'events'};S.h=[];draw()},b),
+ out:(x,b)=>run(async()=>{EV.stop();await db.auth.signOut({scope:'local'});S.me=null;S.models=[];S.team=[];S.ev=[];S.items=[];S.d=null;S.qs=[];S.cl=[];S.q1=null;S.qd=null;S.v={n:'events'};S.h=[];draw()},b),
  act:(x,b)=>run(async()=>{const p=S.team.find(p=>p.id===x),r=await ask(db.from('profiles').update({active:!p.active}).eq('id',x).select('id'));if(!r.length)throw Error('השינוי לא נשמר');await loadTeam();draw();toast(p.active?'המשתמש הושבת':'המשתמש הופעל')},b),
  setrole:(x,b)=>run(async()=>{const r=await ask(db.from('profiles').update({role:b.dataset.r}).eq('id',x).select('id'));if(!r.length)throw Error('השינוי לא נשמר');await loadTeam();draw();toast('התפקיד עודכן')},b),
  del(x,b){const m=mod(S.v.id),n=num(m);if(n.ev||n.rep||n.mis)return toast('אי אפשר להסיר ציוד שנמצא באירוע, בתיקון או חסר',true);if(!S.v.sure){S.v.sure=1;b.textContent='לחיצה נוספת תסיר מהמלאי';return}
@@ -81,14 +82,17 @@ const F={
   const r=await ask(db.from('models').update(f).eq('id',m.id).select('id'));if(!r.length)throw Error('השינוי לא נשמר');await loadStock();draw();toast('נשמר')},b)
 };
 EV=events({S,db,$,esc,nm,ask,run,toast,heb,go,draw,fx,mgr,mod,bk,CATS,icon,stage,today,loadStock});Object.assign(V,EV.V);Object.assign(A,EV.A);
+QU=quotes({S,db,$,ask,run,toast,go,draw,fx,bk,mgr});Object.assign(V,QU.V);Object.assign(A,QU.A);Object.assign(F,QU.F);
 const enter=async u=>{S.mode='in';S.me={id:u.id};await refresh();S.v={n:'events'};S.h=[];draw();fx()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.x,b)});
 document.addEventListener('submit',e=>{e.preventDefault();F[e.target.id]?.(e.target.querySelector('.btn'))});
 document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;$('#sl').innerHTML=list()}});
 const net=()=>{$('#net').hidden=navigator.onLine};addEventListener('online',net);addEventListener('offline',net);net();
-wide.addEventListener('change',()=>{if(!S.me?.active)draw()});
+const PUB=location.pathname==='/q'; // עמוד הלקוח מצייר את עצמו
+wide.addEventListener('change',()=>{if(!PUB&&!S.me?.active)draw()});
 // חוזרים לאפליקציה: מרעננים, אלא אם ממלאים טופס
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.me?.active&&!EV.busy()&&!S.busy&&!document.activeElement?.matches('input,textarea,select')){const v=S.v;if(v.n==='event')EV.openE(v.id).then(()=>{if(S.v===v)draw()}).catch(()=>{});else if(['events','stock','team','lab'].includes(v.n))refresh().then(()=>{if(S.v===v)draw()}).catch(()=>{})}});
-db.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&S.me){S.me=null;draw()}});
-(async()=>{try{const{data}=await db.auth.getSession();if(data.session)await enter(data.session.user);else draw()}catch(e){console.error(e);$('#app').innerHTML='<div class="load"><div style="text-align:center"><p>לא הצלחנו להתחבר לשרת.</p><button class="btn" id="re">ניסיון נוסף</button></div></div>';$('#re').onclick=()=>location.reload()}})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.me?.active&&!EV.busy()&&!S.busy&&!document.activeElement?.matches('input,textarea,select')){const v=S.v;if(v.n==='event')EV.openE(v.id).then(()=>{if(S.v===v)draw()}).catch(()=>{});else if(v.n==='quote')QU.open(v.id).then(()=>{if(S.v===v)draw()}).catch(()=>{});else if(['events','stock','team','lab','quotes','more'].includes(v.n))refresh().then(()=>{if(S.v===v)draw()}).catch(()=>{})}});
+db.auth.onAuthStateChange(ev=>{if(!PUB&&ev==='SIGNED_OUT'&&S.me){S.me=null;draw()}});
+if(PUB)(await import('./sign.js')).default(db,toast,heb);
+else (async()=>{try{const{data}=await db.auth.getSession();if(data.session)await enter(data.session.user);else draw()}catch(e){console.error(e);$('#app').innerHTML='<div class="load"><div style="text-align:center"><p>לא הצלחנו להתחבר לשרת.</p><button class="btn" id="re">ניסיון נוסף</button></div></div>';$('#re').onclick=()=>location.reload()}})();
