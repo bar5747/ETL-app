@@ -30,6 +30,6 @@ http.createServer((q,s)=>{let body='';q.on('data',c=>body+=c).on('end',()=>one(a
   J(200,r.rows)}catch(e){J(400,{message:e.message,code:e.code})}finally{await db.exec('reset role')}
  }).catch(e=>{console.error(e);s.writeHead(500,cors);s.end('{}')}))}).listen(9301,'127.0.0.1');
 const H=Object.fromEntries(fs.readFileSync('../public/_headers','utf8').split('\n').slice(1).filter(Boolean).map(l=>{const i=l.indexOf(':');return[l.slice(0,i).trim(),l.slice(i+1).trim()]}));
-const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',woff2:'font/woff2',webmanifest:'application/manifest+json'};
+const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',woff2:'font/woff2',json:'application/json',webmanifest:'application/manifest+json'};
 http.createServer((q,s)=>{let f='../public'+new URL(q.url,'http://x').pathname;if(f.endsWith('/')||!fs.existsSync(f))f='../public/index.html';s.writeHead(200,{...H,'content-type':T[path.extname(f).slice(1)]||'text/plain'});s.end(fs.readFileSync(f))}).listen(9300,'127.0.0.1');
 console.log('up');

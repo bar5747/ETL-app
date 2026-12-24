@@ -3,6 +3,7 @@ import {icon,stage,wide} from './art.js';
 import events from './events.js';
 import quotes from './quotes.js';
 
+const VER=4; // להעלות יחד עם version.json בכל עדכון
 const db=window.supabase.createClient(URL_,KEY);
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -93,6 +94,9 @@ const PUB=location.pathname==='/q'; // עמוד הלקוח מצייר את עצ�
 wide.addEventListener('change',()=>{if(!PUB&&!S.me?.active)draw()});
 // חוזרים לאפליקציה: מרעננים, אלא אם ממלאים טופס
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.me?.active&&!EV.busy()&&!S.busy&&!document.activeElement?.matches('input,textarea,select')){const v=S.v;if(v.n==='event')EV.openE(v.id).then(()=>{if(S.v===v)draw()}).catch(()=>{});else if(v.n==='quote')QU.open(v.id).then(()=>{if(S.v===v)draw()}).catch(()=>{});else if(['events','stock','team','lab','quotes','more'].includes(v.n))refresh().then(()=>{if(S.v===v)draw()}).catch(()=>{})}});
+// גרסה חדשה: מציעים לרענן, לא מרעננים לבד באמצע עבודה
+const fresh=async()=>{try{const r=await fetch('/version.json',{cache:'no-store'});if(r.ok&&(await r.json()).v>VER)$('#upd').hidden=false}catch{}};
+if(!PUB){$('#upd').onclick=()=>location.reload();fresh();setInterval(fresh,120000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fresh()})}
 db.auth.onAuthStateChange(ev=>{if(!PUB&&ev==='SIGNED_OUT'&&S.me){S.me=null;draw()}});
 if(PUB)(await import('./sign.js')).default(db,toast,heb);
 else (async()=>{try{const{data}=await db.auth.getSession();if(data.session)await enter(data.session.user);else draw()}catch(e){console.error(e);$('#app').innerHTML='<div class="load"><div style="text-align:center"><p>לא הצלחנו להתחבר לשרת.</p><button class="btn" id="re">ניסיון נוסף</button></div></div>';$('#re').onclick=()=>location.reload()}})();

@@ -103,3 +103,4 @@ body.planning nav{display:none!important}body.planning{overflow:hidden}body.plan
 .sg{border-top:2px solid #111;padding-top:12px;margin-top:16px}.sg img{height:90px;max-width:100%;display:block}
 .tag.declined{opacity:.7}
 @media print{:root{color-scheme:light}body{background:#fff}header,nav,#toast,#net,.noprint{display:none!important}main{padding:0;max-width:none}.paper{margin:0;border-radius:0}.paper .hd{print-color-adjust:exact;-webkit-print-color-adjust:exact;border-radius:0}.ln,.sum,.sg{break-inside:avoid}}
+.upd{display:block;width:100%;background:var(--ok);color:var(--k);font-weight:700;padding:10px 16px;position:sticky;top:56px;z-index:5}.upd[hidden]{display:none}

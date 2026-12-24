@@ -38,5 +38,9 @@ with P() as p:
     m.click('nav [data-x=more]');m.click('main [data-x=team]');m.click('[data-a=out]');m.wait_for_selector('#inF');m.fill('#uE','a@x.co');m.fill('#uP','wrong');m.click('#inF .btn');ok('wrong password: '+toast(m),'לא נכונים' in m.inner_text('#toast'))
     m.fill('#uP','test-pass-123');m.click('#inF .btn');m.wait_for_selector('.hero');ok('login again',True)
     m.context.unroute('**://*.supabase.co/**');m.context.route('**://*.supabase.co/**',lambda r:r.abort());m.click('nav [data-x=stock]');m.wait_for_timeout(400);m.click('main [data-a=add]');m.fill('#mN','x');m.click('#addF .btn');m.wait_for_timeout(6000);t=m.inner_text('#toast');ok('offline: '+t+' | field kept: '+m.input_value('#mN'),'חיבור' in t and m.input_value('#mN')=='x')
+    import re
+    v=json.load(open('../public/version.json'))['v'];ok('version numbers match',int(re.search(r'VER=(\d+)',open('../public/app.js').read()).group(1))==v)
+    c=b.new_context(viewport={'width':390,'height':844});g=c.new_page();g.goto('http://127.0.0.1:9300/');g.wait_for_selector('#inF');g.wait_for_timeout(400);ok('no banner when current',not g.is_visible('#upd'))
+    c.route('**/version.json',lambda r:r.fulfill(json={'v':v+1}));g.reload();g.wait_for_selector('#upd:visible');ok('banner on new version',True)
     print('errors',errs);ok('no page errors',not errs)
 print('FAILED' if bad else 'ALL PASSED',bad)
