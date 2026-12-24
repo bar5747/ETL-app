@@ -22,10 +22,11 @@ http.createServer((q,s)=>{let body='';q.on('data',c=>body+=c).on('end',()=>one(a
   if(n.startsWith('rpc/')){const k=Object.keys(d);r=await db.query(`select * from ${id(n.slice(4))}(${k.map((x,i)=>`${id(x)}=>$${i+1}`).join(',')})`,k.map(x=>Array.isArray(d[x])&&['items','lines'].includes(x)?JSON.stringify(d[x]):d[x]));if(r.fields.length===1&&r.rows.length===1&&!['stock_status'].includes(n.slice(4)))return J(200,Object.values(r.rows[0])[0])}
   else{const cols=(u.searchParams.get('select')||'*').split(',').map(x=>x==='*'?x:id(x)).join(',');
    if(q.method==='POST'||q.method==='PATCH')for(const k in d)a.push(d[k]);const keys=Object.keys(d);
-   for(const[k,v]of u.searchParams){if(['select','columns','limit'].includes(k))continue;if(k==='order'){for(const o of v.split(','))ord.push(id(o.split('.')[0])+(o.includes('.desc')?' desc':''));continue}if(!v.startsWith('eq.'))throw Error('filter');a.push(v.slice(3));w.push(`${id(k)}=$${a.length}`)}
+   for(const[k,v]of u.searchParams){if(['select','columns','limit','on_conflict'].includes(k))continue;if(k==='order'){for(const o of v.split(','))ord.push(id(o.split('.')[0])+(o.includes('.desc')?' desc':''));continue}if(!v.startsWith('eq.'))throw Error('filter');a.push(v.slice(3));w.push(`${id(k)}=$${a.length}`)}
    const W=w.length?' where '+w.join(' and '):'';
    if(q.method==='GET')r=await db.query(`select ${cols} from ${id(n)}${W}${ord.length?' order by '+ord:''}`,a);
-   else if(q.method==='POST')r=await db.query(`insert into ${id(n)}(${keys.map(id)}) values(${keys.map((_,i)=>'$'+(i+1))}) returning ${cols}`,a);
+   else if(q.method==='POST')r=await db.query(`insert into ${id(n)}(${keys.map(id)}) values(${keys.map((_,i)=>'$'+(i+1))}) ${(q.headers.prefer||'').includes('merge-duplicates')?` on conflict (${{staff_rates:'user_id',event_pay:'event_id,user_id'}[n]}) do update set ${keys.map(k=>`${id(k)}=excluded.${id(k)}`)}`:''} returning ${cols}`,a);
+   else if(q.method==='DELETE')r=await db.query(`delete from ${id(n)}${W} returning ${cols}`,a);
    else if(q.method==='PATCH')r=await db.query(`update ${id(n)} set ${keys.map((k,i)=>`${id(k)}=$${i+1}`)}${W} returning ${cols}`,a)}
   J(200,r.rows)}catch(e){J(400,{message:e.message,code:e.code})}finally{await db.exec('reset role')}
  }).catch(e=>{console.error(e);s.writeHead(500,cors);s.end('{}')}))}).listen(9301,'127.0.0.1');
